@@ -19,7 +19,7 @@
     <button id="newsID">No server selected.</button>
     <p id="out">Connecting to server...</p>
     <canvas id="map" width="264.49px" height="163.83">
-        <img width="264.49px" height="163.83" src="/dovemap/mapImage.png">
+        <img id="thamap" width="264.49px" height="163.83" src="/dovemap/mapImage.png">
     </canvas>
     <script>
         function has( box, pwb ) {
@@ -78,6 +78,7 @@
                     pots.push( pwt[i].position );
                 }
                 map.clearRect(0, 0, 999, 999)
+                map.drawImage(document.getElementById("thamap", 264.49, 163.83);
                 for ( i = 0; i < pots.length; i++ ) {
                     const pos = pots[i];
                     map.fillStyle = "red";
