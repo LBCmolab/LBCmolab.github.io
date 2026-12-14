@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <style>
+        body {
+            font-family: monospace;
+            color: white;
+            background-color: black;
+            margin: 10px;
+        }
+        i {
+            color: orange;
+        }
+    </style>
+</head>
+
+<body>
+    <button id="newsID">No server selected.</button>
+    <p id="out">Connecting to server...</p>
+    <canvas style="background-color:#222" id="map" width="264.49px" height="163.83">
+        <img width="264.49px" height="163.83" src="/mapImage.png">
+    </canvas>
+    <script>
+        function has( box, pwb ) {
+            let output = "<i>Box is empty</i>";
+            for ( l = 0; l < pwb.length; l++ ) {
+                if ( box == pwb[l].box.name ) { output = pwb[l].username};
+            };
+            return output
+        }
+        
+        function empty( box, pwb ) {
+            return ( has( box, pwb ) == "<i>Box is empty</i>" )
+        }
+
+        let servers = new Array();
+        let server = "";
+        const map = document.getElementById("map").getContext("2d");
+        const ws = new WebSocket('https://map.dovedale.uk/api/ws');
+        const print = document.getElementById("out");
+        const idButton = document.getElementById("newsID");
+        const boxes = [ "GJ", "CC", "MS", "MC", "MW",
+                        "GE", "DC", "CH", "DE", "SAT",
+                        "FM", "BL", "AB" ]
+        
+        ws.onmessage = (event) => {
+            let out = "";
+            let pots = new Array()
+            const sID = JSON.parse(event.data).jobId;
+            const players = JSON.parse(event.data).players;
+            const pwb = players.filter( players => players.box );
+            const pwt = players.filter( players => players.trainData );
+
+            if ( servers.indexOf( sID ) == -1 ) {
+                if ( servers.length == 0 ) {
+                    server = sID;
+                    idButton.textContent = server;
+                }
+                servers.push( sID );
+            };
+
+            if ( server == sID ) {
+
+                // BOXES
+                for ( i = 0; i < boxes.length; i++ ) {
+                    if ( empty( boxes[i], pwb ) ) {
+                        out = out.concat( "<i>", boxes[i], "</i> " )
+                    } else {
+                        out = out.concat( boxes[i], " " )
+                    }
+                }
+                out = out.concat( "<br><br>" );
+                
+                // TRAINS
+                for ( i = 0; i < pwt.length; i++ ) {
+                    out = out.concat( pwt[i].trainData.headcode, " - ", pwt[i].username, "<br>")
+                    pots.push( pwt[i].position );
+                }
+                map.clearRect(0, 0, 999, 999)
+                for ( i = 0; i < pots.length; i++ ) {
+                    const pos = pots[i];
+                    map.fillStyle = "red";
+                    map.fillRect( ((pos.x - 5) / 100) + 264.49/2, ((pos.y - 5) /100) + 163.83/2, 10, 10 );
+                }
+
+                print.innerHTML = out;
+            }
+        };
+
+        idButton.addEventListener("click", () => {
+            if ( ( servers.indexOf( server ) + 1 ) == servers.length ) {
+                server = servers[0];
+            } else {
+                server = servers[servers.indexOf( server ) + 1];
+            }
+            idButton.textContent = server;
+            print.innerHTML = "<b>Waiting for first data...</b>";
+        });
+        
+        ws.onopen = () => {
+            print.innerHTML = "<b>Waiting for first data...</b>";
+        };
+        ws.onclose = () => {
+            print.innerHTML = "<b>Websocket has been closed.</b>";
+        };
+    </script>
+</body>
+
+</html>
